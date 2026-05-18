@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOHIT // ORBITAL PORTFOLIO OS</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap");
+
+    :root {
+      --bg: #030407;
+      --panel: rgba(10, 15, 18, 0.78);
+      --panel-strong: rgba(12, 19, 22, 0.94);
+      --lime: #a8ff1e;
+      --cyan: #22e6ff;
+      --magenta: #ff3df2;
+      --amber: #ffc247;
+      --red: #ff2a2a;
+      --text: #eef7f2;
+      --muted: #91a4aa;
+      --line: rgba(168, 255, 30, 0.22);
+      --glow: 0 0 16px rgba(168, 255, 30, 0.45), 0 0 44px rgba(34, 230, 255, 0.2);
+      --font-sys: "Share Tech Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+      --font-body: "Rajdhani", system-ui, sans-serif;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      cursor: none;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(34, 230, 255, 0.12), transparent 30%),
+        radial-gradient(circle at 82% 62%, rgba(255, 61, 242, 0.1), transparent 28%),
+        linear-gradient(135deg, #030407, #07090f 42%, #030407);
+    }
+
+    body.breach {
+      --lime: var(--red);
+      --cyan: #ff7a1a;
+      --line: rgba(255, 42, 42, 0.28);
+      --glow: 0 0 20px rgba(255, 42, 42, 0.7), 0 0 52px rgba(255, 0, 0, 0.35);
+      animation: quake 0.22s infinite;
+    }
+
+    @keyframes quake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(1px, -2px); }
+      50% { transform: translate(-2px, 1px); }
+      75% { transform: translate(2px, 1px); }
+    }
+
+    #starfield, #fx-canvas, #radar-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+    }
+
+    #starfield { z-index: 0; }
+    #radar-canvas { z-index: 2; opacity: 0.55; mix-blend-mode: screen; }
+    #fx-canvas { z-index: 40; }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      background:
+        linear-gradient(rgba(255,255,255,0.025) 50%, rgba(0,0,0,0.25) 50%),
+        linear-gradient(90deg, rgba(255,0,0,0.05), rgba(0,255,80,0.02), rgba(0,130,255,0.05));
+      background-size: 100% 3px, 5px 100%;
+      opacity: 0.7;
+    }
+
+    .cursor-dot, .cursor-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
+    .cursor-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: var(--glow);
+    }
+
+    .cursor-ring {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      transition: width 0.18s ease, height 0.18s ease, border-radius 0.18s ease, border-color 0.18s ease;
+    }
+
+    .cursor-ring.hot {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      border-color: var(--lime);
+      transform: translate(-50%, -50%) rotate(45deg);
+    }
+
+    .init-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, rgba(168,255,30,0.08), rgba(0,0,0,0.92) 48%, #000);
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    .init-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .init-core {
+      width: min(560px, calc(100vw - 32px));
+      min-height: 360px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,0.58);
+      box-shadow: inset 0 0 45px rgba(168,255,30,0.12), var(--glow);
+      clip-path: polygon(8% 0, 92% 0, 100% 12%, 100% 88%, 92% 100%, 8% 100%, 0 88%, 0 12%);
+    }
+
+    .init-core::before, .init-core::after {
+      content: "";
+      position: absolute;
+      inset: 34px;
+      border: 1px dashed rgba(34,230,255,0.38);
+      animation: spin 12s linear infinite;
+    }
+
+    .init-core::after {
+      inset: 70px;
+      border-color: rgba(255,61,242,0.32);
+      animation-direction: reverse;
+      animation-duration: 18s;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .init-btn {
+      position: relative;
+      z-index: 2;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 1px solid var(--lime);
+      background:
+        radial-gradient(circle at 50% 44%, rgba(168,255,30,0.26), transparent 34%),
+        rgba(0,0,0,0.78);
+      color: var(--lime);
+      font: 700 1.05rem var(--font-sys);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      box-shadow: var(--glow), inset 0 0 28px rgba(168,255,30,0.14);
+      cursor: none;
+    }
+
+    .init-btn:hover { color: #020403; background: var(--lime); }
+
+    .boot-log {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      bottom: 24px;
+      min-height: 92px;
+      text-align: left;
+      color: var(--muted);
+      font: 0.78rem var(--font-sys);
+    }
+
+    .app {
+      position: relative;
+      z-index: 5;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 280px;
+      gap: 18px;
+      padding: 18px;
+      opacity: 0;
+      transform: scale(0.98);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .app.live {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .dock, .inspector, .orbital-stage, .terminal {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      box-shadow: inset 0 0 30px rgba(168,255,30,0.06), 0 22px 80px rgba(0,0,0,0.45);
+    }
+
+    .dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 10px;
+      border-radius: 8px;
+    }
+
+    .brand-mark {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--lime);
+      color: var(--lime);
+      font: 700 1rem var(--font-sys);
+      clip-path: polygon(50% 0, 100% 27%, 100% 73%, 50% 100%, 0 73%, 0 27%);
+      box-shadow: var(--glow);
+      margin-bottom: 8px;
+    }
+
+    .nav-btn, .control-btn, .chip, .mission, .orb-button {
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: rgba(0,0,0,0.36);
+      font-family: var(--font-sys);
+      cursor: none;
+    }
+
+    .nav-btn {
+      width: 60px;
+      min-height: 58px;
+      display: grid;
+      place-items: center;
+      gap: 4px;
+      border-radius: 8px;
+      padding: 8px 4px;
+      text-transform: uppercase;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .nav-btn span:first-child { font-size: 1.25rem; line-height: 1; }
+    .nav-btn span:last-child { font-size: 0.56rem; color: var(--muted); }
+    .nav-btn:hover, .nav-btn.active {
+      transform: translateX(6px) translateZ(20px);
+      border-color: var(--lime);
+      background: var(--line);
+      box-shadow: var(--glow);
+    }
+
+    .dock-spacer { flex: 1; }
+
+    .control-btn {
+      width: 60px;
+      height: 42px;
+      border-radius: 8px;
+      color: var(--lime);
+    }
+
+    .orbital-stage {
+      position: relative;
+      overflow: hidden;
+      border-radius: 8px;
+      perspective: 1200px;
+      min-width: 0;
+    }
+
+    .stage-topbar {
+      position: absolute;
+      z-index: 9;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      color: var(--muted);
+      font: 0.78rem var(--font-sys);
+      pointer-events: none;
+    }
+
+    .energy-meter {
+      width: min(280px, 36vw);
+      height: 8px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,0.45);
+      overflow: hidden;
+    }
+
+    .energy-fill {
+      height: 100%;
+      width: 37%;
+      background: linear-gradient(90deg, var(--lime), var(--cyan), var(--magenta));
+      box-shadow: var(--glow);
+      transition: width 0.5s ease;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transition: transform 0.45s ease;
+    }
+
+    .grid-floor {
+      position: absolute;
+      left: 50%;
+      top: 58%;
+      width: 150vw;
+      height: 110vh;
+      transform: translateX(-50%) rotateX(74deg) translateZ(-160px);
+      background:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 46px 46px;
+      mask-image: linear-gradient(to top, #000, transparent 88%);
+      opacity: 0.72;
+    }
+
+    .central-core {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 210px;
+      height: 210px;
+      transform: translate(-50%, -50%) translateZ(90px);
+      transform-style: preserve-3d;
+      display: grid;
+      place-items: center;
+    }
+
+    .avatar-ring {
+      position: absolute;
+      inset: -24px;
+      border: 1px dashed rgba(34,230,255,0.45);
+      border-radius: 50%;
+      animation: spin 14s linear infinite;
+    }
+
+    .avatar-ring:nth-child(2) {
+      inset: -48px;
+      border-color: rgba(255,61,242,0.32);
+      animation-duration: 21s;
+      animation-direction: reverse;
+    }
+
+    .avatar {
+      width: 164px;
+      height: 184px;
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      border: 0;
+      background: var(--lime);
+      padding: 3px;
+      box-shadow: var(--glow);
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.25);
+      clip-path: inherit;
+    }
+
+    .data-orb {
+      position: absolute;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, rgba(168,255,30,0.14), rgba(0,0,0,0.82));
+      color: var(--lime);
+      font: 0.72rem var(--font-sys);
+      text-align: center;
+      transform-style: preserve-3d;
+      animation: float 4s ease-in-out infinite;
+      box-shadow: var(--glow);
+    }
+
+    @keyframes float {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -16px; }
+    }
+
+    .orb-1 { left: 22%; top: 26%; animation-delay: -0.8s; }
+    .orb-2 { right: 19%; top: 22%; animation-delay: -1.8s; }
+    .orb-3 { left: 19%; bottom: 20%; animation-delay: -2.8s; }
+    .orb-4 { right: 22%; bottom: 23%; animation-delay: -3.5s; }
+
+    .pages {
+      position: absolute;
+      inset: 72px 44px 44px;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 0.55fr);
+      gap: 24px;
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(168,255,30,0.08), transparent 30%),
+        rgba(3, 5, 8, 0.68);
+      box-shadow: inset 0 0 40px rgba(168,255,30,0.05), 0 24px 80px rgba(0,0,0,0.5);
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      transform: rotateY(34deg) translateX(90px) translateZ(-170px) scale(0.86);
+      transition: opacity 0.45s ease, transform 0.6s cubic-bezier(.2,.8,.2,1);
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .page.active {
+      opacity: 1;
+      transform: rotateY(0) translateX(0) translateZ(72px) scale(1);
+      pointer-events: auto;
+    }
+
+    .page.exit-left {
+      opacity: 0;
+      transform: rotateY(-34deg) translateX(-90px) translateZ(-170px) scale(0.86);
+    }
+
+    .page h1, .page h2, .inspector h2, .terminal-title {
+      margin: 0 0 14px;
+      color: var(--lime);
+      font-family: var(--font-sys);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      line-height: 1;
+    }
+
+    .page h1 {
+      font-size: clamp(2.2rem, 6vw, 6.8rem);
+      max-width: 9ch;
+      text-shadow: var(--glow);
+    }
+
+    .page p {
+      margin: 0 0 14px;
+      max-width: 66ch;
+      font-size: clamp(1rem, 1.35vw, 1.28rem);
+      color: #d8e6e1;
+    }
+
+    .kicker {
+      color: var(--cyan);
+      font: 0.82rem var(--font-sys);
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      margin-bottom: 14px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .holo-card {
+      position: relative;
+      min-height: 116px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.34);
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .holo-card:hover {
+      border-color: var(--lime);
+      transform: translateZ(28px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      box-shadow: var(--glow);
+    }
+
+    .holo-card strong {
+      display: block;
+      color: #fff;
+      font: 700 1rem var(--font-sys);
+      margin-bottom: 8px;
+    }
+
+    .holo-card span, .holo-card p {
+      color: var(--muted);
+      font-size: 0.96rem;
+      margin: 0;
+    }
+
+    .metric-stack {
+      align-self: end;
+      display: grid;
+      gap: 12px;
+    }
+
+    .metric {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.34);
+    }
+
+    .metric b {
+      display: block;
+      font: 700 clamp(1.7rem, 4vw, 3rem) var(--font-sys);
+      color: var(--lime);
+      line-height: 1;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-family: var(--font-sys);
+      font-size: 0.76rem;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .node {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.34);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .node:hover { transform: translateX(12px); border-color: var(--lime); }
+    .node time { color: var(--lime); font: 0.75rem var(--font-sys); }
+    .node h3 { margin: 0 0 5px; color: #fff; font-size: 1.05rem; text-transform: uppercase; }
+    .node p { margin: 0; color: var(--muted); font-size: 0.98rem; }
+
+    .skill-matrix {
+      display: grid;
+      gap: 13px;
+    }
+
+    .skill {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      font-family: var(--font-sys);
+      color: #fff;
+    }
+
+    .bar {
+      grid-column: 1 / -1;
+      height: 10px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,0.48);
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: repeating-linear-gradient(90deg, var(--lime), var(--lime) 12px, transparent 12px, transparent 15px);
+      box-shadow: var(--glow);
+      transition: width 1.4s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .page.active .bar i { width: var(--w); }
+
+    .lab {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .orb-button {
+      min-height: 132px;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: left;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .orb-button:hover {
+      transform: translateY(-8px) translateZ(30px);
+      background: var(--line);
+      box-shadow: var(--glow);
+    }
+
+    .orb-button b {
+      display: block;
+      color: var(--lime);
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+
+    .orb-button span { color: var(--muted); font-family: var(--font-body); font-size: 0.95rem; }
+
+    .contact-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .contact-tile {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.34);
+      font-family: var(--font-sys);
+      color: var(--text);
+    }
+
+    .contact-tile span { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 5px; }
+
+    .inspector {
+      border-radius: 8px;
+      padding: 16px;
+      display: grid;
+      grid-template-rows: auto auto auto 1fr auto;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mini-map {
+      position: relative;
+      aspect-ratio: 1;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, transparent 26%, rgba(168,255,30,0.05) 27%, transparent 28%),
+        radial-gradient(circle, transparent 54%, rgba(34,230,255,0.08) 55%, transparent 56%);
+      overflow: hidden;
+    }
+
+    .mini-map::before {
+      content: "";
+      position: absolute;
+      inset: 50% 0 auto 50%;
+      width: 50%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--lime), transparent);
+      transform-origin: left center;
+      animation: spin 3s linear infinite;
+      box-shadow: var(--glow);
+    }
+
+    .mini-dot {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 7px 9px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+
+    .mission-list {
+      display: grid;
+      gap: 9px;
+      align-content: start;
+    }
+
+    .mission {
+      padding: 10px;
+      border-radius: 8px;
+      text-align: left;
+      color: var(--text);
+    }
+
+    .mission.done { border-color: var(--lime); color: var(--lime); background: var(--line); }
+
+    .terminal {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      z-index: 80;
+      width: min(880px, calc(100vw - 28px));
+      transform: translateX(-50%) translateY(calc(100% - 39px));
+      border-radius: 8px 8px 0 0;
+      transition: transform 0.34s cubic-bezier(.2,.8,.2,1);
+      overflow: hidden;
+    }
+
+    .terminal.open { transform: translateX(-50%) translateY(0); }
+
+    .terminal-head {
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 14px;
+      background: var(--line);
+      font: 0.78rem var(--font-sys);
+      color: var(--lime);
+    }
+
+    .terminal-body {
+      height: 220px;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      padding: 12px;
+      font: 0.86rem var(--font-sys);
+    }
+
+    .terminal-output {
+      overflow: auto;
+      white-space: pre-wrap;
+      color: var(--muted);
+      padding-right: 6px;
+    }
+
+    .terminal-input-line {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      color: var(--lime);
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+
+    .terminal-input {
+      min-width: 0;
+      flex: 1;
+      border: 0;
+      outline: 0;
+      color: #fff;
+      background: transparent;
+      font: inherit;
+      cursor: none;
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      z-index: 90;
+      padding: 10px 14px;
+      border: 1px solid var(--lime);
+      border-radius: 8px;
+      background: var(--panel-strong);
+      color: var(--lime);
+      font: 0.82rem var(--font-sys);
+      box-shadow: var(--glow);
+      transition: transform 0.28s ease;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 1120px) {
+      .app { grid-template-columns: 76px minmax(0, 1fr); }
+      .inspector { display: none; }
+      .pages { inset: 70px 22px 34px; }
+      .page { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+
+    @media (max-width: 760px) {
+      body { cursor: auto; overflow: auto; }
+      .cursor-dot, .cursor-ring { display: none; }
+      .app {
+        min-height: 100svh;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        padding: 10px;
+      }
+      .dock {
+        flex-direction: row;
+        overflow-x: auto;
+        justify-content: flex-start;
+      }
+      .dock-spacer, .brand-mark { display: none; }
+      .nav-btn, .control-btn { min-width: 58px; }
+      .orbital-stage { min-height: 760px; }
+      .central-core, .data-orb { opacity: 0.22; }
+      .pages { inset: 62px 10px 14px; }
+      .page { padding: 16px; }
+      .card-grid, .lab { grid-template-columns: 1fr; }
+      .node { grid-template-columns: 1fr; }
+      .stage-topbar { left: 12px; right: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+  <canvas id="radar-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+  <div class="scanlines"></div>
+  <div class="cursor-dot"></div>
+  <div class="cursor-ring"></div>
+  <div class="toast" id="toast">SYSTEM EVENT</div>
+
+  <section class="init-screen" id="initScreen">
+    <div class="init-core">
+      <button class="init-btn interactive" id="initBtn">Boot<br>Portfolio<br>OS</button>
+      <div class="boot-log" id="bootLog"></div>
+    </div>
+  </section>
+
+  <main class="app" id="app" aria-label="Mohit interactive portfolio operating system">
+    <nav class="dock" aria-label="Portfolio pages">
+      <div class="brand-mark">M3</div>
+      <button class="nav-btn interactive active" data-page="identity"><span>01</span><span>ID</span></button>
+      <button class="nav-btn interactive" data-page="datalog"><span>02</span><span>Log</span></button>
+      <button class="nav-btn interactive" data-page="skills"><span>03</span><span>Core</span></button>
+      <button class="nav-btn interactive" data-page="lab"><span>04</span><span>Lab</span></button>
+      <button class="nav-btn interactive" data-page="contact"><span>05</span><span>Link</span></button>
+      <div class="dock-spacer"></div>
+      <button class="control-btn interactive" id="soundBtn" title="Toggle sound">SND</button>
+      <button class="control-btn interactive" id="breachBtn" title="Trigger breach mode">BRCH</button>
+      <button class="control-btn interactive" id="termBtn" title="Open terminal">TERM</button>
+    </nav>
+
+    <section class="orbital-stage" id="stage">
+      <div class="stage-topbar">
+        <span id="pageLabel">SYS.PAGE // IDENTITY</span>
+        <div class="energy-meter"><div class="energy-fill" id="energyFill"></div></div>
+        <span id="clock">00:00:00</span>
+      </div>
+
+      <div class="scene" id="scene">
+        <div class="grid-floor"></div>
+        <div class="central-core interactive" id="avatarCore">
+          <div class="avatar-ring"></div>
+          <div class="avatar-ring"></div>
+          <div class="avatar">
+            <img src="profile.jpg" alt="Mohit profile" onerror="this.src='https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=600&q=80'">
+          </div>
+        </div>
+        <button class="data-orb orb-1 interactive" data-orb="Motion">Motion<br>Forge</button>
+        <button class="data-orb orb-2 interactive" data-orb="Brand">Brand<br>Signal</button>
+        <button class="data-orb orb-3 interactive" data-orb="AI">AI<br>Assist</button>
+        <button class="data-orb orb-4 interactive" data-orb="Print">Print<br>Ops</button>
+      </div>
+
+      <div class="pages" id="pages">
+        <article class="page active" data-page-panel="identity">
+          <div>
+            <div class="kicker">Human profile loaded</div>
+            <h1 class="hack" data-value="MOHIT">MOHIT</h1>
+            <p>Art Director and Visual Strategist building kinetic visual systems across motion graphics, digital production, brand worlds, and experimental generative workflows.</p>
+            <p>This version behaves like a living portfolio OS: every page is a module, every card reacts in 3D, and the terminal can command the interface.</p>
+            <div class="card-grid">
+              <div class="holo-card interactive tilt-card"><strong>Current Node</strong><span>Delhi-NCR based visual designer with video editing, art direction, and brand strategy depth.</span></div>
+              <div class="holo-card interactive tilt-card"><strong>Creative Mode</strong><span>High-fidelity motion, bold identities, modular campaign systems, and polished production pipelines.</span></div>
+              <div class="holo-card interactive tilt-card"><strong>Education</strong><span>BCA at IGNOU, currently pursuing. Humanities degree completed.</span></div>
+              <div class="holo-card interactive tilt-card"><strong>Signal</strong><span>Design thinking with technical curiosity: print discipline meeting AI-era experimentation.</span></div>
+            </div>
+          </div>
+          <aside class="metric-stack">
+            <div class="metric"><b data-count="95">0</b><span>Motion execution index</span></div>
+            <div class="metric"><b data-count="92">0</b><span>Generative workflow fluency</span></div>
+            <div class="metric"><b data-count="5">0</b><span>Interactive modules online</span></div>
+          </aside>
+        </article>
+
+        <article class="page" data-page-panel="datalog">
+          <div>
+            <div class="kicker">Career datalog</div>
+            <h2>DATALOG</h2>
+            <div class="timeline">
+              <div class="node interactive"><time>DEC 2025 - PRESENT</time><div><h3>Graphic Designer & Video Editor</h3><p>FSC Pvt. Ltd. - End-to-end digital production, post-production editing, platform-specific visual content, Premiere Pro, and After Effects.</p></div></div>
+              <div class="node interactive"><time>EARLY 2026</time><div><h3>Design Consultant & Recruiter</h3><p>Creativa - Candidate portfolio reviews, creative team evaluation, and expansion support across digital platforms.</p></div></div>
+              <div class="node interactive"><time>8 MONTHS</time><div><h3>Motion Graphic Designer</h3><p>HK Communication Pvt. Ltd. - Social creatives, commercial graphics, posters, brochures, advertisements, and brand-consistent print assets.</p></div></div>
+            </div>
+          </div>
+          <aside>
+            <div class="holo-card interactive tilt-card"><strong>Decrypt Interaction</strong><p>Hover and click timeline nodes to pulse the network. Type <span style="color:var(--lime)">warp skills</span> in terminal to jump modules.</p></div>
+            <div class="holo-card interactive tilt-card" style="margin-top:12px"><strong>Recruiter Readout</strong><p>Best fit: motion-first brand designer, campaign visuals, launch assets, short-form edits, art direction support.</p></div>
+          </aside>
+        </article>
+
+        <article class="page" data-page-panel="skills">
+          <div>
+            <div class="kicker">Core capabilities</div>
+            <h2>SKILL MATRIX</h2>
+            <div class="skill-matrix">
+              <div class="skill"><span>Premiere Pro & After Effects</span><span>95%</span><div class="bar"><i style="--w:95%"></i></div></div>
+              <div class="skill"><span>Photoshop & Illustrator</span><span>95%</span><div class="bar"><i style="--w:95%"></i></div></div>
+              <div class="skill"><span>Motion Graphics</span><span>90%</span><div class="bar"><i style="--w:90%"></i></div></div>
+              <div class="skill"><span>Art Direction</span><span>90%</span><div class="bar"><i style="--w:90%"></i></div></div>
+              <div class="skill"><span>Brand Strategy</span><span>85%</span><div class="bar"><i style="--w:85%"></i></div></div>
+              <div class="skill"><span>Generative AI</span><span>92%</span><div class="bar"><i style="--w:92%"></i></div></div>
+            </div>
+          </div>
+          <aside class="metric-stack">
+            <div class="metric"><b>3D</b><span>Hover cards tilt in space</span></div>
+            <div class="metric"><b>OS</b><span>Terminal controls page routes</span></div>
+          </aside>
+        </article>
+
+        <article class="page" data-page-panel="lab">
+          <div>
+            <div class="kicker">Interactive playground</div>
+            <h2>EXPERIMENT LAB</h2>
+            <p>Launch interface events from each module. These buttons are separate experiences, not static links: they alter particles, camera energy, system state, and the terminal log.</p>
+            <div class="lab">
+              <button class="orb-button interactive" data-action="meteor"><b>Meteor Burst</b><span>Explode a ring of sparks from the avatar core.</span></button>
+              <button class="orb-button interactive" data-action="gravity"><b>Gravity Flip</b><span>Reverse particle drift and page parallax for a few seconds.</span></button>
+              <button class="orb-button interactive" data-action="clone"><b>Clone Cards</b><span>Summon floating hologram fragments in the stage.</span></button>
+              <button class="orb-button interactive" data-action="scan"><b>Deep Scan</b><span>Send a radar sweep through the portfolio modules.</span></button>
+              <button class="orb-button interactive" data-action="breach"><b>Breach Mode</b><span>Trigger the red alert visual system.</span></button>
+              <button class="orb-button interactive" data-action="restore"><b>Restore</b><span>Bring the interface back to clean neon mode.</span></button>
+            </div>
+          </div>
+          <aside>
+            <div class="holo-card interactive tilt-card"><strong>Fun Commands</strong><p>Try: help, warp lab, breach, restore, pulse, matrix, contact, clear.</p></div>
+          </aside>
+        </article>
+
+        <article class="page" data-page-panel="contact">
+          <div>
+            <div class="kicker">Open link channel</div>
+            <h2>CONTACT</h2>
+            <p>Ready for art direction, visual design, motion graphics, digital production, campaign systems, and brand-led creative work.</p>
+            <div class="contact-grid">
+              <div class="contact-tile interactive"><span>Email</span>oooooomohit@gmail.com</div>
+              <div class="contact-tile interactive"><span>Phone</span>+91 88281 41932</div>
+              <div class="contact-tile interactive"><span>Location</span>Delhi-NCR</div>
+            </div>
+          </div>
+          <aside class="metric-stack">
+            <div class="metric"><b>24H</b><span>Response target</span></div>
+            <div class="metric"><b>YES</b><span>Available for selected work</span></div>
+          </aside>
+        </article>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <h2>INSPECTOR</h2>
+      <div class="mini-map" aria-hidden="true">
+        <span class="mini-dot" style="left:23%; top:36%"></span>
+        <span class="mini-dot" style="left:72%; top:26%"></span>
+        <span class="mini-dot" style="left:57%; top:73%"></span>
+      </div>
+      <div class="chip-row">
+        <span class="chip">Motion</span><span class="chip">Brand</span><span class="chip">AI</span><span class="chip">Print</span><span class="chip">3D UI</span>
+      </div>
+      <div class="mission-list" id="missions">
+        <button class="mission interactive" data-mission="boot">Boot the OS</button>
+        <button class="mission interactive" data-mission="visit">Visit all pages</button>
+        <button class="mission interactive" data-mission="lab">Run a lab effect</button>
+        <button class="mission interactive" data-mission="terminal">Use terminal</button>
+        <button class="mission interactive" data-mission="secret">Click avatar 5 times</button>
+      </div>
+      <div class="holo-card"><strong>System Hint</strong><span>Drag your pointer across the stage. The whole OS bends toward your motion.</span></div>
+    </aside>
+  </main>
+
+  <section class="terminal" id="terminal">
+    <div class="terminal-head interactive" id="terminalHead">
+      <span class="terminal-title">SYS.CONSOLE</span>
+      <span id="terminalState">ONLINE</span>
+    </div>
+    <div class="terminal-body">
+      <div class="terminal-output" id="terminalOutput">Type "help" for commands.</div>
+      <label class="terminal-input-line">
+        <span>admin@mohit:~$</span>
+        <input class="terminal-input" id="terminalInput" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+  </section>
+
+  <script>
+    const state = {
+      started: false,
+      page: "identity",
+      energy: 37,
+      sound: true,
+      breach: false,
+      gravity: 1,
+      visited: new Set(["identity"]),
+      avatarClicks: 0,
+      missions: new Set()
+    };
+
+    const pages = Array.from(document.querySelectorAll(".page"));
+    const navButtons = Array.from(document.querySelectorAll(".nav-btn"));
+    const stage = document.getElementById("stage");
+    const scene = document.getElementById("scene");
+    const energyFill = document.getElementById("energyFill");
+    const pageLabel = document.getElementById("pageLabel");
+    const toast = document.getElementById("toast");
+    const terminal = document.getElementById("terminal");
+    const terminalOutput = document.getElementById("terminalOutput");
+    const terminalInput = document.getElementById("terminalInput");
+    const terminalState = document.getElementById("terminalState");
+    const bootLog = document.getElementById("bootLog");
+    const dot = document.querySelector(".cursor-dot");
+    const ring = document.querySelector(".cursor-ring");
+    let audioCtx = null;
+    let mx = innerWidth / 2;
+    let my = innerHeight / 2;
+    let rx = 0;
+    let ry = 0;
+    let ringX = mx;
+    let ringY = my;
+
+    function audio(freq = 440, type = "sine", duration = 0.08, gainValue = 0.035) {
+      if (!state.sound || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(gainValue, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function notify(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(notify.timer);
+      notify.timer = setTimeout(() => toast.classList.remove("show"), 1500);
+    }
+
+    function completeMission(name) {
+      if (state.missions.has(name)) return;
+      state.missions.add(name);
+      const btn = document.querySelector(`[data-mission="${name}"]`);
+      if (btn) btn.classList.add("done");
+      addEnergy(8);
+      notify(`MISSION COMPLETE // ${name.toUpperCase()}`);
+    }
+
+    function addEnergy(amount) {
+      state.energy = Math.max(8, Math.min(100, state.energy + amount));
+      energyFill.style.width = `${state.energy}%`;
+    }
+
+    function print(text, color) {
+      const line = document.createElement("div");
+      line.textContent = text;
+      if (color) line.style.color = color;
+      terminalOutput.appendChild(line);
+      terminalOutput.scrollTop = terminalOutput.scrollHeight;
+    }
+
+    function setPage(page) {
+      if (state.page === page) return;
+      const oldIndex = pages.findIndex(panel => panel.dataset.pagePanel === state.page);
+      const newIndex = pages.findIndex(panel => panel.dataset.pagePanel === page);
+      pages.forEach(panel => {
+        panel.classList.remove("active", "exit-left");
+        if (panel.dataset.pagePanel === state.page && newIndex < oldIndex) panel.classList.add("exit-left");
+      });
+      document.querySelector(`[data-page-panel="${page}"]`).classList.add("active");
+      navButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.page === page));
+      state.page = page;
+      state.visited.add(page);
+      pageLabel.textContent = `SYS.PAGE // ${page.toUpperCase()}`;
+      addEnergy(4);
+      audio(620 + newIndex * 90, "triangle", 0.08);
+      print(`ROUTE_CHANGE: /${page}`);
+      if (state.visited.size === 5) completeMission("visit");
+      runCounters();
+    }
+
+    function runCounters() {
+      document.querySelectorAll(".page.active [data-count]").forEach(el => {
+        const target = Number(el.dataset.count);
+        let value = 0;
+        const step = Math.max(1, Math.ceil(target / 22));
+        clearInterval(el.counter);
+        el.counter = setInterval(() => {
+          value += step;
+          if (value >= target) {
+            value = target;
+            clearInterval(el.counter);
+          }
+          el.textContent = value;
+        }, 24);
+      });
+    }
+
+    function setBreach(active) {
+      state.breach = active;
+      document.body.classList.toggle("breach", active);
+      terminalState.textContent = active ? "ALERT" : "ONLINE";
+      terminalState.style.color = active ? "var(--red)" : "";
+      print(active ? "CRITICAL: VISUAL BREACH SIMULATION ACTIVE." : "RESTORE: SYSTEM COLORWAY STABILIZED.", active ? "#ff2a2a" : "#a8ff1e");
+      audio(active ? 180 : 820, active ? "sawtooth" : "sine", active ? 0.3 : 0.45, 0.07);
+      addEnergy(active ? -18 : 12);
+    }
+
+    function runLab(action) {
+      completeMission("lab");
+      if (action === "meteor") {
+        burst(innerWidth / 2, innerHeight / 2, 70, "ring");
+        print("LAB: METEOR BURST DEPLOYED.");
+      }
+      if (action === "gravity") {
+        state.gravity *= -1;
+        notify("GRAVITY VECTOR FLIPPED");
+        print("LAB: GRAVITY VECTOR INVERTED FOR 5 SECONDS.");
+        setTimeout(() => state.gravity *= -1, 5000);
+      }
+      if (action === "clone") {
+        createClones();
+        print("LAB: HOLOGRAM FRAGMENTS SPAWNED.");
+      }
+      if (action === "scan") {
+        radarPulse();
+        print("LAB: DEEP SCAN SWEEPING MODULES.");
+      }
+      if (action === "breach") setBreach(true);
+      if (action === "restore") setBreach(false);
+      addEnergy(7);
+      audio(1000, "square", 0.08);
+    }
+
+    function createClones() {
+      for (let i = 0; i < 8; i++) {
+        const clone = document.createElement("div");
+        clone.className = "holo-card";
+        clone.style.position = "fixed";
+        clone.style.zIndex = "30";
+        clone.style.left = `${16 + Math.random() * 68}vw`;
+        clone.style.top = `${18 + Math.random() * 58}vh`;
+        clone.style.width = "150px";
+        clone.style.minHeight = "82px";
+        clone.style.pointerEvents = "none";
+        clone.innerHTML = `<strong>FRAG_${i + 1}</strong><span>${["Motion", "Brand", "AI", "Print"][i % 4]}</span>`;
+        document.body.appendChild(clone);
+        setTimeout(() => clone.remove(), 2600);
+      }
+    }
+
+    function radarPulse() {
+      document.querySelectorAll(".holo-card, .node, .orb-button, .contact-tile").forEach((el, i) => {
+        setTimeout(() => {
+          el.style.borderColor = "var(--cyan)";
+          el.style.boxShadow = "0 0 20px rgba(34,230,255,0.45)";
+          setTimeout(() => {
+            el.style.borderColor = "";
+            el.style.boxShadow = "";
+          }, 420);
+        }, i * 50);
+      });
+    }
+
+    document.getElementById("initBtn").addEventListener("click", () => {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audio(220, "square", 0.18, 0.06);
+      const lines = [
+        "LOADING HOLOGRAPHIC UI...",
+        "CALIBRATING PARTICLE FIELD...",
+        "MOUNTING CREATIVE MODULES...",
+        "ACCESS GRANTED."
+      ];
+      let index = 0;
+      const boot = setInterval(() => {
+        bootLog.innerHTML += `<div>&gt; ${lines[index]}</div>`;
+        audio(600 + index * 120, "sine", 0.06);
+        index++;
+        if (index === lines.length) {
+          clearInterval(boot);
+          setTimeout(() => {
+            document.getElementById("initScreen").classList.add("hidden");
+            document.getElementById("app").classList.add("live");
+            state.started = true;
+            completeMission("boot");
+            runCounters();
+          }, 550);
+        }
+      }, 340);
+    });
+
+    navButtons.forEach(btn => btn.addEventListener("click", () => setPage(btn.dataset.page)));
+    document.getElementById("termBtn").addEventListener("click", () => terminal.classList.toggle("open"));
+    document.getElementById("terminalHead").addEventListener("click", () => {
+      terminal.classList.toggle("open");
+      if (terminal.classList.contains("open")) terminalInput.focus();
+    });
+    document.getElementById("breachBtn").addEventListener("click", () => setBreach(!state.breach));
+    document.getElementById("soundBtn").addEventListener("click", () => {
+      state.sound = !state.sound;
+      notify(`SOUND ${state.sound ? "ONLINE" : "MUTED"}`);
+    });
+    document.getElementById("avatarCore").addEventListener("click", () => {
+      state.avatarClicks++;
+      burst(mx, my, 24);
+      if (state.avatarClicks >= 5) {
+        completeMission("secret");
+        setBreach(true);
+        state.avatarClicks = 0;
+      }
+    });
+    document.querySelectorAll("[data-action]").forEach(btn => btn.addEventListener("click", () => runLab(btn.dataset.action)));
+    document.querySelectorAll("[data-orb]").forEach(btn => btn.addEventListener("click", () => {
+      notify(`${btn.dataset.orb.toUpperCase()} MODULE PINGED`);
+      burst(mx, my, 22);
+      addEnergy(3);
+    }));
+
+    terminalInput.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      const raw = terminalInput.value.trim();
+      const input = raw.toLowerCase();
+      terminalInput.value = "";
+      if (!input) return;
+      completeMission("terminal");
+      print(`admin@mohit:~$ ${raw}`, "#ffffff");
+      if (input === "help") print("COMMANDS: help, warp identity|datalog|skills|lab|contact, breach, restore, pulse, matrix, contact, clear");
+      else if (input.startsWith("warp ")) {
+        const page = input.replace("warp ", "").trim();
+        if (["identity", "datalog", "skills", "lab", "contact"].includes(page)) setPage(page);
+        else print(`NO ROUTE: ${page}`, "#ff2a2a");
+      } else if (input === "breach") setBreach(true);
+      else if (input === "restore") setBreach(false);
+      else if (input === "pulse") runLab("meteor");
+      else if (input === "matrix") runLab("scan");
+      else if (input === "contact") print("EMAIL: oooooomohit@gmail.com | PHONE: +91 88281 41932 | LOCATION: Delhi-NCR", "#a8ff1e");
+      else if (input === "clear") terminalOutput.textContent = "";
+      else print(`UNKNOWN COMMAND: ${raw}`, "#ff2a2a");
+    });
+
+    document.addEventListener("mousemove", event => {
+      mx = event.clientX;
+      my = event.clientY;
+      dot.style.left = `${mx}px`;
+      dot.style.top = `${my}px`;
+      const px = (mx / innerWidth - 0.5) * 2;
+      const py = (my / innerHeight - 0.5) * 2;
+      rx += ((py * -8 * state.gravity) - rx) * 0.08;
+      ry += ((px * 12 * state.gravity) - ry) * 0.08;
+      scene.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    });
+
+    function animateCursor() {
+      ringX += (mx - ringX) * 0.16;
+      ringY += (my - ringY) * 0.16;
+      ring.style.left = `${ringX}px`;
+      ring.style.top = `${ringY}px`;
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+
+    document.addEventListener("mouseover", event => {
+      if (event.target.closest(".interactive, button, input")) {
+        ring.classList.add("hot");
+        audio(1260, "sine", 0.04, 0.015);
+      }
+    });
+    document.addEventListener("mouseout", event => {
+      if (event.target.closest(".interactive, button, input")) ring.classList.remove("hot");
+    });
+    document.addEventListener("click", event => burst(event.clientX, event.clientY, 16));
+
+    document.querySelectorAll(".tilt-card").forEach(card => {
+      card.addEventListener("mousemove", event => {
+        const rect = card.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+        card.style.setProperty("--ry", `${x * 12}deg`);
+        card.style.setProperty("--rx", `${y * -12}deg`);
+      });
+    });
+
+    setInterval(() => {
+      document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-IN", { hour12: false });
+    }, 500);
+
+    const starCanvas = document.getElementById("starfield");
+    const starCtx = starCanvas.getContext("2d");
+    const fxCanvas = document.getElementById("fx-canvas");
+    const fxCtx = fxCanvas.getContext("2d");
+    const radarCanvas = document.getElementById("radar-canvas");
+    const radarCtx = radarCanvas.getContext("2d");
+    let stars = [];
+    let sparks = [];
+    let radarAngle = 0;
+
+    function resize() {
+      [starCanvas, fxCanvas, radarCanvas].forEach(canvas => {
+        canvas.width = innerWidth * devicePixelRatio;
+        canvas.height = innerHeight * devicePixelRatio;
+        canvas.style.width = `${innerWidth}px`;
+        canvas.style.height = `${innerHeight}px`;
+      });
+      starCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      fxCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      radarCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      stars = Array.from({ length: Math.min(150, Math.floor(innerWidth / 7)) }, () => ({
+        x: Math.random() * innerWidth,
+        y: Math.random() * innerHeight,
+        z: Math.random() * 1 + 0.2,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35
+      }));
+    }
+    addEventListener("resize", resize);
+    resize();
+
+    function burst(x, y, count = 18, mode = "normal") {
+      for (let i = 0; i < count; i++) {
+        const angle = mode === "ring" ? (Math.PI * 2 * i) / count : Math.random() * Math.PI * 2;
+        const speed = mode === "ring" ? 5 + Math.random() * 5 : 1 + Math.random() * 7;
+        sparks.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          hue: state.breach ? 0 : 84 + Math.random() * 110
+        });
+      }
+    }
+
+    function drawStars() {
+      starCtx.clearRect(0, 0, innerWidth, innerHeight);
+      starCtx.fillStyle = "rgba(255,255,255,0.75)";
+      stars.forEach((p, index) => {
+        p.x += p.vx * state.gravity;
+        p.y += p.vy * state.gravity;
+        if (p.x < 0 || p.x > innerWidth) p.vx *= -1;
+        if (p.y < 0 || p.y > innerHeight) p.vy *= -1;
+        const color = state.breach ? "255,42,42" : index % 3 === 0 ? "34,230,255" : "168,255,30";
+        starCtx.beginPath();
+        starCtx.arc(p.x, p.y, p.z * 1.8, 0, Math.PI * 2);
+        starCtx.fillStyle = `rgba(${color},${0.45 + p.z * 0.35})`;
+        starCtx.fill();
+        const dx = mx - p.x;
+        const dy = my - p.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < 145) {
+          starCtx.beginPath();
+          starCtx.moveTo(p.x, p.y);
+          starCtx.lineTo(mx, my);
+          starCtx.strokeStyle = `rgba(${color},${1 - distance / 145})`;
+          starCtx.stroke();
+        }
+      });
+    }
+
+    function drawSparks() {
+      fxCtx.clearRect(0, 0, innerWidth, innerHeight);
+      sparks = sparks.filter(s => s.life > 0);
+      sparks.forEach(s => {
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.035;
+        s.life -= 0.018;
+        fxCtx.beginPath();
+        fxCtx.arc(s.x, s.y, 3.4 * s.life, 0, Math.PI * 2);
+        fxCtx.fillStyle = `hsla(${s.hue}, 100%, 62%, ${s.life})`;
+        fxCtx.fill();
+      });
+    }
+
+    function drawRadar() {
+      radarCtx.clearRect(0, 0, innerWidth, innerHeight);
+      const x = innerWidth - 142;
+      const y = 142;
+      radarCtx.save();
+      radarCtx.translate(x, y);
+      radarCtx.strokeStyle = state.breach ? "rgba(255,42,42,0.22)" : "rgba(34,230,255,0.22)";
+      radarCtx.lineWidth = 1;
+      for (let r = 34; r <= 112; r += 26) {
+        radarCtx.beginPath();
+        radarCtx.arc(0, 0, r, 0, Math.PI * 2);
+        radarCtx.stroke();
+      }
+      radarCtx.rotate(radarAngle);
+      radarCtx.beginPath();
+      radarCtx.moveTo(0, 0);
+      radarCtx.lineTo(112, 0);
+      radarCtx.strokeStyle = state.breach ? "rgba(255,42,42,0.7)" : "rgba(168,255,30,0.7)";
+      radarCtx.stroke();
+      radarCtx.restore();
+      radarAngle += 0.025;
+    }
+
+    function loop() {
+      drawStars();
+      drawSparks();
+      drawRadar();
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const order = ["identity", "datalog", "skills", "lab", "contact"];
+      if (event.key === "ArrowRight") setPage(order[(order.indexOf(state.page) + 1) % order.length]);
+      if (event.key === "ArrowLeft") setPage(order[(order.indexOf(state.page) + order.length - 1) % order.length]);
+      if (event.key === "`") terminal.classList.toggle("open");
+    });
+  </script>
+</body>
+</html>
